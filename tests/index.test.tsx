@@ -62,6 +62,19 @@ describe('rc-checkbox', () => {
     expect(container.firstChild).toMatchSnapshot();
   });
 
+  it('works in uncontrolled mode when checked prop is explicitly undefined', () => {
+    const { container } = render(<Checkbox checked={undefined} />);
+    const inputEl = container.querySelector('input')!;
+
+    expect(inputEl.checked).toBe(false);
+
+    fireEvent.click(inputEl);
+    expect(inputEl.checked).toBe(true);
+
+    fireEvent.click(inputEl);
+    expect(inputEl.checked).toBe(false);
+  });
+
   it('stopPropagation and preventDefault', () => {
     const onChange = jest.fn();
 

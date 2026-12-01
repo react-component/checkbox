@@ -67,7 +67,7 @@ export const Checkbox = forwardRef<CheckboxRef, CheckboxProps>((props, ref) => {
       return;
     }
 
-    if (!('checked' in props)) {
+    if (checked === undefined) {
       setRawValue(e.target.checked);
     }
 
