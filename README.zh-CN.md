@@ -46,6 +46,8 @@ export default function App() {
 }
 ```
 
+`onChange` 接收 `CheckboxChangeEvent`。用 `event.target.checked` 读取本次变化报告的勾选值。`event.target` 是一个对象，不是原生 `<input>` 元素。如果需要访问该元素，请传入类型为 `CheckboxRef` 的 ref，再读取 `ref.current?.input`。
+
 ## 示例
 
 运行本地 dumi 站点：
