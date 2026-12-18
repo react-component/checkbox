@@ -46,6 +46,8 @@ export default function App() {
 }
 ```
 
+`onChange` receives a `CheckboxChangeEvent`. Use `event.target.checked` for the checked value reported by the change. `event.target` is an object, not the native `<input>` element. If you need the element itself, attach a ref typed as `CheckboxRef` and read `ref.current?.input`.
+
 ## Examples
 
 Run the local dumi site:
