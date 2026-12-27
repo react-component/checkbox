@@ -48,21 +48,28 @@ export const Checkbox = forwardRef<CheckboxRef, CheckboxProps>((props, ref) => {
 
   React.useEffect(() => {
     const input = inputRef.current;
-    const form = input?.form;
-    if (checked !== undefined || !form) {
+    if (checked !== undefined || !input) {
+      return;
+    }
+    // An externally associated form can mount or be replaced without a prop change.
+    const target = inputProps.form ? input.getRootNode() : input.form;
+    if (!target) {
       return;
     }
 
     let timer: ReturnType<typeof setTimeout>;
-    const onReset = () => {
+    const onReset = (event: Event) => {
+      if (event.target !== input.form) {
+        return;
+      }
       // The browser restores the input after dispatching reset, without a change event.
       clearTimeout(timer);
       timer = setTimeout(() => setRawValue(input.checked), 0);
     };
-    form.addEventListener('reset', onReset);
+    target.addEventListener('reset', onReset, true);
     return () => {
       clearTimeout(timer);
-      form.removeEventListener('reset', onReset);
+      target.removeEventListener('reset', onReset, true);
     };
   }, [checked, inputProps.form, setRawValue]);
 

@@ -63,6 +63,29 @@ describe('rc-checkbox', () => {
     expect(input.parentElement!.classList.contains('rc-checkbox-checked')).toBe(true);
   });
 
+  it('follows a form mounted late and replaced under the same ID', async () => {
+    const { container, rerender } = render(<Checkbox form="target" />);
+    const input = container.querySelector('input')!;
+
+    for (const key of ['initial', 'replacement']) {
+      rerender(
+        <>
+          <Checkbox form="target" />
+          <form key={key} id="target" />
+        </>,
+      );
+      expect(container.querySelector('input')).toBe(input);
+      fireEvent.click(input);
+      expect(input.checked).toBe(true);
+      await act(async () => {
+        input.form!.reset();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      expect(input.checked).toBe(false);
+      expect(input.parentElement!.classList.contains('rc-checkbox-checked')).toBe(false);
+    }
+  });
+
   it('click radio', () => {
     const { container } = render(<Checkbox type="radio" />);
     const inputEl = container.querySelector('input')!;
