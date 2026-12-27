@@ -46,6 +46,26 @@ export const Checkbox = forwardRef<CheckboxRef, CheckboxProps>((props, ref) => {
 
   const [rawValue, setRawValue] = useControlledState(defaultChecked, checked);
 
+  React.useEffect(() => {
+    const input = inputRef.current;
+    const form = input?.form;
+    if (checked !== undefined || !form) {
+      return;
+    }
+
+    let timer: ReturnType<typeof setTimeout>;
+    const onReset = () => {
+      // The browser restores the input after dispatching reset, without a change event.
+      clearTimeout(timer);
+      timer = setTimeout(() => setRawValue(input.checked), 0);
+    };
+    form.addEventListener('reset', onReset);
+    return () => {
+      clearTimeout(timer);
+      form.removeEventListener('reset', onReset);
+    };
+  }, [checked, inputProps.form, setRawValue]);
+
   useImperativeHandle(ref, () => ({
     focus: (options) => {
       inputRef.current?.focus(options);

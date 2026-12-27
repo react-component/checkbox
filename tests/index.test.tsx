@@ -1,5 +1,5 @@
 import { KeyCode } from '@rc-component/util';
-import { fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render } from '@testing-library/react';
 import * as React from 'react';
 import Checkbox from '../src';
 
@@ -18,6 +18,49 @@ describe('rc-checkbox', () => {
     fireEvent.click(inputEl);
     expect(inputEl.checked).toBe(false);
     expect(container.firstChild).toMatchSnapshot();
+  });
+
+  it('restores uncontrolled styles after a native form reset', async () => {
+    const onChange = jest.fn();
+    const { container } = render(
+      <>
+        <form id="example">
+          <Checkbox onChange={onChange} />
+        </form>
+        <Checkbox form="example" defaultChecked onChange={onChange} />
+      </>,
+    );
+    const [first, second] = container.querySelectorAll('input');
+    fireEvent.click(first);
+    fireEvent.click(second);
+    onChange.mockClear();
+
+    await act(async () => {
+      container.querySelector('form')!.reset();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    expect(first.checked).toBe(false);
+    expect(second.checked).toBe(true);
+    expect(first.parentElement!.classList.contains('rc-checkbox-checked')).toBe(false);
+    expect(second.parentElement!.classList.contains('rc-checkbox-checked')).toBe(true);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('keeps the selection when reset is cancelled', async () => {
+    const { container } = render(
+      <form onReset={(event) => event.preventDefault()}>
+        <Checkbox />
+      </form>,
+    );
+    const input = container.querySelector('input')!;
+    fireEvent.click(input);
+    await act(async () => {
+      input.form!.reset();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(input.checked).toBe(true);
+    expect(input.parentElement!.classList.contains('rc-checkbox-checked')).toBe(true);
   });
 
   it('click radio', () => {
