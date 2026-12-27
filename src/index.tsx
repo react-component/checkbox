@@ -62,13 +62,21 @@ export const Checkbox = forwardRef<CheckboxRef, CheckboxProps>((props, ref) => {
       if (event.target !== input.form) {
         return;
       }
-      // The browser restores the input after dispatching reset, without a change event.
+      // A parent render can write the previous checked state back before the timer runs.
+      const resetValue = input.defaultChecked;
       clearTimeout(timer);
-      timer = setTimeout(() => setRawValue(input.checked), 0);
+      timer = setTimeout(() => {
+        if (!event.defaultPrevented) {
+          setRawValue(resetValue);
+        }
+      }, 0);
     };
+    const cancelReset = () => clearTimeout(timer);
     target.addEventListener('reset', onReset, true);
+    input.addEventListener('change', cancelReset);
     return () => {
-      clearTimeout(timer);
+      cancelReset();
+      input.removeEventListener('change', cancelReset);
       target.removeEventListener('reset', onReset, true);
     };
   }, [checked, inputProps.form, setRawValue]);
