@@ -62,12 +62,11 @@ export const Checkbox = forwardRef<CheckboxRef, CheckboxProps>((props, ref) => {
       if (event.target !== input.form) {
         return;
       }
-      // A parent render can write the previous checked state back before the timer runs.
-      const resetValue = input.defaultChecked;
       clearTimeout(timer);
       timer = setTimeout(() => {
         if (!event.defaultPrevented) {
-          setRawValue(resetValue);
+          // Reset handlers can change the default, and a parent render can overwrite checked.
+          setRawValue(input.defaultChecked);
         }
       }, 0);
     };

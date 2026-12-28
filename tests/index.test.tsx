@@ -106,6 +106,36 @@ describe('rc-checkbox', () => {
     expect(input.parentElement!.classList.contains('rc-checkbox-checked')).toBe(true);
   });
 
+  it('uses the defaults set by the form reset handler', async () => {
+    const inside = React.createRef<CheckboxRef>();
+    const outside = React.createRef<CheckboxRef>();
+    const { container } = render(
+      <>
+        <form
+          id="example"
+          onReset={() => {
+            inside.current!.input!.defaultChecked = true;
+            outside.current!.input!.defaultChecked = false;
+          }}
+        >
+          <Checkbox ref={inside} />
+        </form>
+        <Checkbox ref={outside} form="example" defaultChecked />
+      </>,
+    );
+    const [first, second] = container.querySelectorAll('input');
+    fireEvent.click(first);
+
+    await act(async () => {
+      container.querySelector('form')!.reset();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(first.checked).toBe(true);
+    expect(second.checked).toBe(false);
+    expect(first.parentElement!.classList.contains('rc-checkbox-checked')).toBe(true);
+    expect(second.parentElement!.classList.contains('rc-checkbox-checked')).toBe(false);
+  });
+
   it('keeps the reset value across an immediate parent update', async () => {
     const { container, rerender } = render(
       <form>
