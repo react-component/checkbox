@@ -46,6 +46,41 @@ export const Checkbox = forwardRef<CheckboxRef, CheckboxProps>((props, ref) => {
 
   const [rawValue, setRawValue] = useControlledState(defaultChecked, checked);
 
+  React.useEffect(() => {
+    const input = inputRef.current;
+    // The browser resolves competing defaults across the whole radio group.
+    if (checked !== undefined || input?.type !== 'checkbox') {
+      return;
+    }
+    // An externally associated form can mount or be replaced without a prop change.
+    const target = inputProps.form ? input.getRootNode() : input.form;
+    if (!target) {
+      return;
+    }
+
+    let timer: ReturnType<typeof setTimeout>;
+    const onReset = (event: Event) => {
+      if (event.target !== input.form) {
+        return;
+      }
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (!event.defaultPrevented) {
+          // Reset handlers can change the default, and a parent render can overwrite checked.
+          setRawValue(input.defaultChecked);
+        }
+      }, 0);
+    };
+    const cancelReset = () => clearTimeout(timer);
+    target.addEventListener('reset', onReset, true);
+    input.addEventListener('change', cancelReset);
+    return () => {
+      cancelReset();
+      input.removeEventListener('change', cancelReset);
+      target.removeEventListener('reset', onReset, true);
+    };
+  }, [checked, inputProps.form, setRawValue, type]);
+
   useImperativeHandle(ref, () => ({
     focus: (options) => {
       inputRef.current?.focus(options);

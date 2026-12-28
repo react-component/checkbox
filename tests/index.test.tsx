@@ -1,5 +1,5 @@
 import { KeyCode } from '@rc-component/util';
-import { fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render } from '@testing-library/react';
 import * as React from 'react';
 import Checkbox from '../src';
 
@@ -18,6 +18,182 @@ describe('rc-checkbox', () => {
     fireEvent.click(inputEl);
     expect(inputEl.checked).toBe(false);
     expect(container.firstChild).toMatchSnapshot();
+  });
+
+  it('restores uncontrolled styles after a native form reset', async () => {
+    const onChange = jest.fn();
+    const { container } = render(
+      <>
+        <form id="example">
+          <Checkbox onChange={onChange} />
+        </form>
+        <Checkbox form="example" defaultChecked onChange={onChange} />
+      </>,
+    );
+    const [first, second] = container.querySelectorAll('input');
+    fireEvent.click(first);
+    fireEvent.click(second);
+    onChange.mockClear();
+
+    await act(async () => {
+      container.querySelector('form')!.reset();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    expect(first.checked).toBe(false);
+    expect(second.checked).toBe(true);
+    expect(first.parentElement!.classList.contains('rc-checkbox-checked')).toBe(false);
+    expect(second.parentElement!.classList.contains('rc-checkbox-checked')).toBe(true);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('keeps the selection when reset is cancelled', async () => {
+    const { container } = render(
+      <form onReset={(event) => event.preventDefault()}>
+        <Checkbox />
+      </form>,
+    );
+    const input = container.querySelector('input')!;
+    fireEvent.click(input);
+    await act(async () => {
+      input.form!.reset();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(input.checked).toBe(true);
+    expect(input.parentElement!.classList.contains('rc-checkbox-checked')).toBe(true);
+  });
+
+  it('follows a form mounted late and replaced under the same ID', async () => {
+    const { container, rerender } = render(<Checkbox form="target" />);
+    const input = container.querySelector('input')!;
+
+    for (const key of ['initial', 'replacement']) {
+      rerender(
+        <>
+          <Checkbox form="target" />
+          <form key={key} id="target" />
+        </>,
+      );
+      expect(container.querySelector('input')).toBe(input);
+      fireEvent.click(input);
+      expect(input.checked).toBe(true);
+      await act(async () => {
+        input.form!.reset();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      expect(input.checked).toBe(false);
+      expect(input.parentElement!.classList.contains('rc-checkbox-checked')).toBe(false);
+    }
+  });
+
+  it('ignores resets from other forms for an externally associated checkbox', async () => {
+    const { container } = render(
+      <>
+        <form id="owner" />
+        <form id="other" />
+        <Checkbox form="owner" />
+      </>,
+    );
+    const input = container.querySelector('input')!;
+    const other = container.querySelector<HTMLFormElement>('#other')!;
+    fireEvent.click(input);
+
+    await act(async () => {
+      other.reset();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(input.checked).toBe(true);
+    expect(input.parentElement!.classList.contains('rc-checkbox-checked')).toBe(true);
+  });
+
+  it('uses the defaults set by the form reset handler', async () => {
+    const inside = React.createRef<CheckboxRef>();
+    const outside = React.createRef<CheckboxRef>();
+    const { container } = render(
+      <>
+        <form
+          id="example"
+          onReset={() => {
+            inside.current!.input!.defaultChecked = true;
+            outside.current!.input!.defaultChecked = false;
+          }}
+        >
+          <Checkbox ref={inside} />
+        </form>
+        <Checkbox ref={outside} form="example" defaultChecked />
+      </>,
+    );
+    const [first, second] = container.querySelectorAll('input');
+    fireEvent.click(first);
+
+    await act(async () => {
+      container.querySelector('form')!.reset();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(first.checked).toBe(true);
+    expect(second.checked).toBe(false);
+    expect(first.parentElement!.classList.contains('rc-checkbox-checked')).toBe(true);
+    expect(second.parentElement!.classList.contains('rc-checkbox-checked')).toBe(false);
+  });
+
+  it('does not apply independent defaults to a radio group on reset', async () => {
+    const group = (type: string) => (
+      <form>
+        <Checkbox type={type} name="choice" />
+        <Checkbox type={type} name="choice" defaultChecked />
+      </form>
+    );
+    const { container, rerender } = render(group('checkbox'));
+    rerender(group('radio'));
+    const [first, second] = container.querySelectorAll('input');
+
+    await act(async () => {
+      first.defaultChecked = true;
+      first.form!.reset();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(first.checked).toBe(false);
+    expect(second.checked).toBe(true);
+    expect(first.parentElement!.classList.contains('rc-checkbox-checked')).toBe(false);
+    expect(second.parentElement!.classList.contains('rc-checkbox-checked')).toBe(true);
+  });
+
+  it('keeps the reset value across an immediate parent update', async () => {
+    const { container, rerender } = render(
+      <form>
+        <Checkbox title="original" />
+      </form>,
+    );
+    const input = container.querySelector('input')!;
+    fireEvent.click(input);
+
+    input.form!.reset();
+    rerender(
+      <form>
+        <Checkbox title="updated" />
+      </form>,
+    );
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(input.checked).toBe(false);
+    expect(input.parentElement!.classList.contains('rc-checkbox-checked')).toBe(false);
+  });
+
+  it('does not overwrite a new user selection after reset', async () => {
+    const { container } = render(
+      <form>
+        <Checkbox />
+      </form>,
+    );
+    const input = container.querySelector('input')!;
+    input.form!.reset();
+    fireEvent.click(input);
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(input.checked).toBe(true);
+    expect(input.parentElement!.classList.contains('rc-checkbox-checked')).toBe(true);
   });
 
   it('click radio', () => {
