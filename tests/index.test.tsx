@@ -86,6 +86,26 @@ describe('rc-checkbox', () => {
     }
   });
 
+  it('ignores resets from other forms for an externally associated checkbox', async () => {
+    const { container } = render(
+      <>
+        <form id="owner" />
+        <form id="other" />
+        <Checkbox form="owner" />
+      </>,
+    );
+    const input = container.querySelector('input')!;
+    const other = container.querySelector<HTMLFormElement>('#other')!;
+    fireEvent.click(input);
+
+    await act(async () => {
+      other.reset();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(input.checked).toBe(true);
+    expect(input.parentElement!.classList.contains('rc-checkbox-checked')).toBe(true);
+  });
+
   it('keeps the reset value across an immediate parent update', async () => {
     const { container, rerender } = render(
       <form>
