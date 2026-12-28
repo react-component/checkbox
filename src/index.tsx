@@ -48,7 +48,8 @@ export const Checkbox = forwardRef<CheckboxRef, CheckboxProps>((props, ref) => {
 
   React.useEffect(() => {
     const input = inputRef.current;
-    if (checked !== undefined || !input) {
+    // The browser resolves competing defaults across the whole radio group.
+    if (checked !== undefined || input?.type !== 'checkbox') {
       return;
     }
     // An externally associated form can mount or be replaced without a prop change.
@@ -78,7 +79,7 @@ export const Checkbox = forwardRef<CheckboxRef, CheckboxProps>((props, ref) => {
       input.removeEventListener('change', cancelReset);
       target.removeEventListener('reset', onReset, true);
     };
-  }, [checked, inputProps.form, setRawValue]);
+  }, [checked, inputProps.form, setRawValue, type]);
 
   useImperativeHandle(ref, () => ({
     focus: (options) => {

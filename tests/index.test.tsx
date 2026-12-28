@@ -136,6 +136,28 @@ describe('rc-checkbox', () => {
     expect(second.parentElement!.classList.contains('rc-checkbox-checked')).toBe(false);
   });
 
+  it('does not apply independent defaults to a radio group on reset', async () => {
+    const group = (type: string) => (
+      <form>
+        <Checkbox type={type} name="choice" />
+        <Checkbox type={type} name="choice" defaultChecked />
+      </form>
+    );
+    const { container, rerender } = render(group('checkbox'));
+    rerender(group('radio'));
+    const [first, second] = container.querySelectorAll('input');
+
+    await act(async () => {
+      first.defaultChecked = true;
+      first.form!.reset();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(first.checked).toBe(false);
+    expect(second.checked).toBe(true);
+    expect(first.parentElement!.classList.contains('rc-checkbox-checked')).toBe(false);
+    expect(second.parentElement!.classList.contains('rc-checkbox-checked')).toBe(true);
+  });
+
   it('keeps the reset value across an immediate parent update', async () => {
     const { container, rerender } = render(
       <form>
